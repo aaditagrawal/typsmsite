@@ -108,10 +108,9 @@
   --tw-translate-y: 1px;
   translate: var(--tw-translate-x) var(--tw-translate-y);
 }
-.ui-button-base:not(#\#):not(#\#):not(#\#):disabled {
+.ui-button-base:not(#\#):not(#\#):not(#\#):disabled,
+a.ui-button-base:not(#\#):not(#\#):not(#\#)[aria-disabled="true"]:not([href]) {
   pointer-events: none;
-}
-.ui-button-base:not(#\#):not(#\#):not(#\#):disabled {
   opacity: 0.5;
 }
 .ui-button-size-xs:not(#\#):not(#\#):not(#\#):has([data-icon="inline-end"]) {
