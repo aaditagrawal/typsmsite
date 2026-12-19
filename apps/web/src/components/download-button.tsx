@@ -4,19 +4,14 @@ import {
   type Platform,
   type PlatformInfo,
 } from "../lib/download-platform"
+import {
+  getDownload,
+  selectRelease,
+  type ReleaseInfo,
+} from "../lib/download-release"
 import * as stylex from "@stylexjs/stylex"
 import { styles } from "../styles/site.stylex"
 import { useEffect, useState } from "react"
-
-interface ReleaseAsset {
-  name: string
-  browser_download_url: string
-}
-
-interface ReleaseInfo {
-  tag_name: string
-  assets: ReleaseAsset[]
-}
 
 const REPO_API =
   "https://api.github.com/repos/aaditagrawal/typsmthng-desktop/releases"
@@ -47,9 +42,7 @@ export function DownloadButton({
     fetch(REPO_API)
       .then((res) => res.json())
       .then((releases: ReleaseInfo[]) => {
-        if (releases.length > 0) {
-          setRelease(releases[0])
-        }
+        setRelease(selectRelease(releases))
       })
       .catch(() => {
         // Silently fail - button falls back to releases page
@@ -57,13 +50,7 @@ export function DownloadButton({
       .finally(() => setLoading(false))
   }, [])
 
-  const downloadUrl =
-    release && platform
-      ? release.assets.find((a) => PLATFORMS[platform].match(a.name))
-          ?.browser_download_url
-      : null
-
-  const version = release?.tag_name
+  const { url: downloadUrl, label, version } = getDownload(release, platform)
 
   return (
     <div
@@ -84,9 +71,7 @@ export function DownloadButton({
           "Download Desktop"
         ) : (
           <>
-            {platform
-              ? `Download for ${PLATFORMS[platform].shortLabel}`
-              : "Download Desktop"}
+            {label}
             {version && (
               <span {...stylex.props(styles.downloadVersion)}>{version}</span>
             )}
