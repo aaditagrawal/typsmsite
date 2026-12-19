@@ -4,19 +4,14 @@ import {
   type Platform,
   type PlatformInfo,
 } from "../lib/download-platform"
+import {
+  getDownload,
+  selectRelease,
+  type ReleaseInfo,
+} from "../lib/download-release"
 import * as stylex from "@stylexjs/stylex"
 import { styles } from "../styles/site.stylex"
 import { useEffect, useState } from "react"
-
-interface ReleaseAsset {
-  name: string
-  browser_download_url: string
-}
-
-interface ReleaseInfo {
-  tag_name: string
-  assets: ReleaseAsset[]
-}
 
 const REPO_API =
   "https://api.github.com/repos/aaditagrawal/typsmthng-desktop/releases"
@@ -36,7 +31,6 @@ export function DownloadButton({
   const [platform, setPlatform] = useState<Platform | null>(null)
   const [release, setRelease] = useState<ReleaseInfo | null>(null)
   const [showPicker, setShowPicker] = useState(false)
-  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Detect after hydration so the first render matches the server HTML.
@@ -45,25 +39,15 @@ export function DownloadButton({
 
   useEffect(() => {
     fetch(REPO_API)
-      .then((res) => res.json())
-      .then((releases: ReleaseInfo[]) => {
-        if (releases.length > 0) {
-          setRelease(releases[0])
-        }
-      })
+      .then((res) => (res.ok ? res.json() : []))
+      .then(selectRelease)
+      .then(setRelease)
       .catch(() => {
-        // Silently fail - button falls back to releases page
+        // Keep the releases link if GitHub is unavailable.
       })
-      .finally(() => setLoading(false))
   }, [])
 
-  const downloadUrl =
-    release && platform
-      ? release.assets.find((a) => PLATFORMS[platform].match(a.name))
-          ?.browser_download_url
-      : null
-
-  const version = release?.tag_name
+  const { url: downloadUrl, label, version } = getDownload(release, platform)
 
   return (
     <div
@@ -80,17 +64,9 @@ export function DownloadButton({
         target={downloadUrl ? undefined : "_blank"}
         rel={downloadUrl ? undefined : "noopener noreferrer"}
       >
-        {loading ? (
-          "Download Desktop"
-        ) : (
-          <>
-            {platform
-              ? `Download for ${PLATFORMS[platform].shortLabel}`
-              : "Download Desktop"}
-            {version && (
-              <span {...stylex.props(styles.downloadVersion)}>{version}</span>
-            )}
-          </>
+        {label}
+        {version && (
+          <span {...stylex.props(styles.downloadVersion)}>{version}</span>
         )}
       </a>
 

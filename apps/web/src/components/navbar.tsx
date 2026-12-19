@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
+import { watchNavbarScroll } from "../lib/navbar-scroll"
 import { styles } from "../styles/site.stylex"
 import { useEffect, useState } from "react"
 
@@ -6,11 +7,7 @@ import { useEffect, useState } from "react"
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false)
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16)
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
-  }, [])
+  useEffect(() => watchNavbarScroll(window, setScrolled), [])
 
   return (
     <nav {...stylex.props(scrolled ? styles.navbarScrolled : styles.navbarTop)}>

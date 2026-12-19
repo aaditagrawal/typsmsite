@@ -20,16 +20,17 @@ export const PLATFORMS: Record<Platform, PlatformInfo> = {
   "linux-x64": {
     label: "Linux (x64)",
     shortLabel: "Linux",
-    match: (name) => name.includes("linux-x64"),
+    match: (name) => /(?:^|-)linux-x64\.AppImage$/i.test(name),
   },
   "windows-x64": {
     label: "Windows (x64)",
     shortLabel: "Windows",
-    match: (name) => name.includes("windows-x64") || name.includes("win-x64"),
+    match: (name) =>
+      /(?:^|-)win(?:dows)?-x64(?:-\d+(?:\.\d+)*)?\.(?:exe|zip)$/i.test(name),
   },
 }
 
-/** Pick only targets the browser can identify, leaving unknown Mac CPUs to the picker. */
+/** Only suggest a desktop installer when the OS and CPU are identifiable. */
 export function detectPlatform(
   navigatorInfo: {
     userAgent: string
@@ -38,14 +39,20 @@ export function detectPlatform(
   } | null = typeof navigator === "undefined" ? null : navigator
 ): Platform | null {
   if (!navigatorInfo) return null
-  const ua = navigatorInfo.userAgent.toLowerCase()
-  const platform = navigatorInfo.platform.toLowerCase()
-  if (ua.includes("win")) return "windows-x64"
-  if (ua.includes("linux")) return "linux-x64"
-  if (ua.includes("mac") || platform.includes("mac")) {
-    const architecture = navigatorInfo.userAgentData?.architecture
+  const { userAgent, platform, userAgentData } = navigatorInfo
+  if (/android|windows phone|iphone|ipad|ipod/i.test(userAgent)) return null
+
+  const architecture = userAgentData?.architecture
+  if (/macintosh/i.test(userAgent) || /^mac/i.test(platform)) {
     if (architecture === "arm" || architecture === "arm64") return "macos-arm64"
     if (architecture === "x86" || architecture === "x64") return "macos-x64"
+    return null
   }
+
+  if (architecture && architecture !== "x86" && architecture !== "x64")
+    return null
+  if (!/\b(?:x86_64|amd64|win64|wow64|x64)\b/i.test(userAgent)) return null
+  if (/\bwindows\b/i.test(userAgent)) return "windows-x64"
+  if (/\blinux\b/i.test(userAgent)) return "linux-x64"
   return null
 }
