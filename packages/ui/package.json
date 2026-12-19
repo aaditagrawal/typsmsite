@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "lint": "eslint",
+    "verify": "bun tests/render.jsx && npx --yes tla@0.0.22 tests/classes.tla.ts dist/variants.tla.ts dist/button.tla.ts -frame -strictThrows -noTE -continue",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit"
   },

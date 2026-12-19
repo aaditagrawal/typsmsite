@@ -70,6 +70,37 @@ function Button({
   ...props
 }: React.ComponentProps<"button"> & ButtonVariants & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : "button"
+  const { children } = props
+  if (
+    asChild &&
+    props.disabled &&
+    React.isValidElement<
+      React.ComponentProps<"a"> | React.ComponentProps<"button">
+    >(children)
+  ) {
+    // Slot gives child props precedence and composes handlers from both sides.
+    if (children.type === "button") {
+      props.children = React.cloneElement(children, { disabled: true })
+    } else if (children.type === "a") {
+      const disabledLink = {
+        disabled: undefined,
+        href: undefined,
+        role: children.props.role ?? props.role ?? "link",
+        "aria-disabled": true,
+        tabIndex: -1,
+        onClick: undefined,
+        onClickCapture: undefined,
+        onAuxClick: undefined,
+        onAuxClickCapture: undefined,
+      }
+      props = {
+        ...props,
+        ...disabledLink,
+        children: React.cloneElement(children, disabledLink),
+      }
+    }
+  }
+
   return (
     <Comp
       data-slot="button"
