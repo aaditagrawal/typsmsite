@@ -31,7 +31,6 @@ export function DownloadButton({
   const [platform, setPlatform] = useState<Platform | null>(null)
   const [release, setRelease] = useState<ReleaseInfo | null>(null)
   const [showPicker, setShowPicker] = useState(false)
-  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Detect after hydration so the first render matches the server HTML.
@@ -40,14 +39,12 @@ export function DownloadButton({
 
   useEffect(() => {
     fetch(REPO_API)
-      .then((res) => res.json())
-      .then((releases: ReleaseInfo[]) => {
-        setRelease(selectRelease(releases))
-      })
+      .then((res) => (res.ok ? res.json() : []))
+      .then(selectRelease)
+      .then(setRelease)
       .catch(() => {
-        // Silently fail - button falls back to releases page
+        // Keep the releases link if GitHub is unavailable.
       })
-      .finally(() => setLoading(false))
   }, [])
 
   const { url: downloadUrl, label, version } = getDownload(release, platform)
@@ -67,15 +64,9 @@ export function DownloadButton({
         target={downloadUrl ? undefined : "_blank"}
         rel={downloadUrl ? undefined : "noopener noreferrer"}
       >
-        {loading ? (
-          "Download Desktop"
-        ) : (
-          <>
-            {label}
-            {version && (
-              <span {...stylex.props(styles.downloadVersion)}>{version}</span>
-            )}
-          </>
+        {label}
+        {version && (
+          <span {...stylex.props(styles.downloadVersion)}>{version}</span>
         )}
       </a>
 

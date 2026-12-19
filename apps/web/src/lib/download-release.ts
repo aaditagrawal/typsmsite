@@ -8,24 +8,25 @@ export interface ReleaseInfo {
 }
 
 export function selectRelease(releases: ReleaseInfo[]) {
-  return releases.length > 0 ? releases[0] : null
+  return (
+    releases.find((release) => !release.draft && !release.prerelease) ?? null
+  )
 }
 
 export function getDownload(
   release: ReleaseInfo | null,
   platform: Platform | null
 ) {
-  const url =
-    release && platform
-      ? release.assets.find((a) => PLATFORMS[platform].match(a.name))
-          ?.browser_download_url
-      : null
-
-  return {
-    url,
-    label: platform
-      ? `Download for ${PLATFORMS[platform].shortLabel}`
-      : "Download Desktop",
-    version: release?.tag_name,
+  if (release && platform) {
+    const { match, shortLabel } = PLATFORMS[platform]
+    const asset = release.assets.find(({ name }) => match(name))
+    if (asset) {
+      return {
+        url: asset.browser_download_url,
+        label: `Download for ${shortLabel}`,
+        version: release.tag_name,
+      }
+    }
   }
+  return { url: null, label: "Download Desktop", version: null }
 }
